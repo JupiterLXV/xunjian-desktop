@@ -7,7 +7,7 @@
       window.DefaultRules = result.value;
     } else window.DefaultRules = await (await fetch('default-rules.json')).json();
     if (!Array.isArray(DefaultRules) || !DefaultRules.length) throw new Error('默认缺陷规则配置无效');
-    for (const src of ['renderer.js', 'desktop-ui.js', 'naming-ui.js']) await new Promise((resolve, reject) => {
+    for (const src of ['renderer.js', 'desktop-ui.js', 'naming-ui.js', 'ui-enhance.js']) await new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = src; script.onload = resolve; script.onerror = () => reject(new Error('无法加载 ' + src));
       document.body.appendChild(script);

@@ -40,3 +40,20 @@ test('naming: invalid profiles, unsafe paths, unknown tokens and malformed impor
  const raw='{broken json',loaded=N.load({getItem:()=>raw});assert.equal(loaded.store.activeId,'legacy');assert.ok(loaded.error);assert.equal(raw,'{broken json');
  const good=N.defaults(),copy=N.clone(good);assert.deepEqual(N.validateStore(good),copy);assert.deepEqual(good,copy);
 });
+test('naming visual helpers: path inspection, mismatch diagnostics, template blocks and separator editing',()=>{
+ const legacy=N.presets()[0],twoLevel=N.presets()[1];
+ const diag=N.diagnose(legacy,'E:/原始照片/110kV1258多阳一线（文杰）/1/DJI_0001_V_abc.JPG','');
+ assert.equal(diag.kind,'suggest-two-level');
+ assert.equal(diag.action,'switch-line-pole');
+ const info=N.inspectPath(twoLevel,'E:/原始照片/110kV1258多阳一线（文杰）/88+1/DJI_0001_V_abc.JPG','');
+ assert.equal(info.dirs.at(-1).depth,1);
+ assert.equal(info.dirs.at(-2).depth,2);
+ assert.equal(info.fields.line.final,'110kV1258多阳一线（文杰）');
+ assert.equal(info.fields.pole.final,'88+1');
+ assert.equal(N.removeTokenFromTemplate('{线路}-{主支线}-{杆号}-{部件}','branch'),'{线路}-{杆号}-{部件}');
+ assert.equal(N.removeTokenFromTemplate('{主支线}_{线路}_{杆号}','branch'),'{线路}_{杆号}');
+ assert.equal(N.replaceSeparators('{线路}-{杆号}-{部件}-{缺陷}-{等级}','_'),'{线路}_{杆号}_{部件}_{缺陷}_{等级}');
+ const parts=N.formatParts(twoLevel,info.location,rule,'DJI_0001_V_abc.JPG');
+ assert.equal(parts.filter(p=>p.type==='token').map(p=>p.key).join(','),'line,pole,component,description,severity');
+ assert.equal(parts.at(-1).value,'.jpg');
+});

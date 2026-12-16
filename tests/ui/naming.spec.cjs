@@ -51,3 +51,46 @@ test('region removal migrates saved custom categories and hidden/critical label 
   await page.evaluate(()=>localStorage.setItem('xunjian_defect_dict_wuhu_v1','{}'));await page.reload();await page.waitForFunction(()=>!!document.getElementById('namingApply'));expect(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('xunjian_defect_dict_v2'))))).toEqual(['新地区部件']);expect(await page.evaluate(()=>XunjianDesktop.naming.get().activeId)).toBe('legacy');
  }finally{if(app){await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});}await fs.rm(dir,{recursive:true,force:true});}
 });
+test('visual naming studio: interactive path X-ray assignment, 1-click diagnostic fix, visual composer reorder, separator switch and branch auto-clean',async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'xj-naming-visual-'));await fs.cp('app',path.join(dir,'app'),{recursive:true});let app;const errors=[];
+ try{
+  app=await _electron.launch({args:[...args,'tests/fixture/main.cjs'],env:{...process.env,XUNJIAN_TEST_DIR:dir}});const page=await app.firstWindow();page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1440,height:960});await page.waitForFunction(()=>!!document.getElementById('namingApply')&&!!document.getElementById('btnNamingQuickChip'));
+  if(await page.locator('#noticeClose').isVisible())await page.locator('#noticeClose').click();
+  // Quick-jump chip opens Settings directly to Naming Studio
+  await page.locator('#btnNamingQuickChip').click();await expect(page.locator('#namingSettings')).toBeVisible();
+  // Default legacy mode shows smart diagnostic suggestion for 2-level fallback path
+  await expect(page.locator('#namingDiagBanner')).toBeVisible();
+  await page.locator('.naming-diag-btn').click();
+  await expect(page.locator('#namingProfile')).toHaveValue('line-pole');
+  await expect(page.locator('#namingDiagBanner')).toBeHidden();
+  // Click Path X-Ray folder chip (depth 2) and assign to 杆号, then back to 线路
+  await page.locator('.naming-xray-chip[data-depth="2"]').click();
+  await expect(page.locator('#namingAssignBar')).toBeVisible();
+  await page.locator('.naming-assign-btn.tok-pole').click();
+  await expect(page.locator('#naming-pole-depth')).toHaveValue('2');
+  await page.locator('.naming-xray-chip[data-depth="1"]').click();
+  await page.locator('.naming-assign-btn.tok-pole').click();
+  await expect(page.locator('#naming-pole-depth')).toHaveValue('1');
+  // Reorder tokens in Visual Block Composer (move first token right) & switch separator to '_'
+  await page.locator('#namingComposer .naming-comp-chip').first().locator('.naming-comp-act').nth(1).click();
+  await expect(page.locator('#namingTemplate')).toHaveValue('{杆号}-{线路}-{部件}-{缺陷}-{等级}');
+  await page.locator('.naming-sep-btn[data-sep="_"]').click();
+  await expect(page.locator('#namingTemplate')).toHaveValue('{杆号}_{线路}_{部件}_{缺陷}_{等级}');
+  // Toggle branch off auto-cleans {主支线} from template
+  await page.locator('#namingBranchQuickToggle').click();
+  await page.locator('#namingTokens .naming-token-add[data-token-key="branch"]').click();
+  await expect(page.locator('#namingTemplate')).toHaveValue(/\{主支线\}/);
+  await page.locator('#namingBranchQuickToggle').click();
+  await expect(page.locator('#namingTemplate')).not.toHaveValue(/\{主支线\}/);
+  // Revert restores saved draft cleanly
+  await expect(page.locator('#namingDirtyBadge')).toBeVisible();
+  await page.locator('#namingRevert').click();
+  await expect(page.locator('#namingDirtyBadge')).toBeHidden();
+  // Theme swatch syncs #themeSelect and body class
+  await page.locator('.theme-swatch-btn[data-theme-val="ocean"]').click();
+  await expect(page.locator('#themeSelect')).toHaveValue('ocean');
+  await expect(page.locator('body')).toHaveClass(/theme-ocean/);
+  expect(errors).toEqual([]);
+ }finally{if(app){await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});}await fs.rm(dir,{recursive:true,force:true});}
+});

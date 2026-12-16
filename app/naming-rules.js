@@ -89,5 +89,116 @@
   }
   function locationComplete(profile,location){return tokens(profile.template).filter(k=>['line','branch','pole'].includes(k)).every(k=>!!location[k]);}
   function isInfrared(profile,name){const stem=String(name||'').replace(/\.[^.]+$/,'');return profile.infrared==='none'?false:profile.infrared==='marker'?stem.match(/(?:^|_)([TV])(?:_|$)/i)?.[1].toUpperCase()==='T':/T$/.test(stem);}
-  return {KEY,VERSION,names,clone,presets,defaults,validateProfile,validateStore,load,tokens,pathParts,parseLocation,format,locationComplete,validFilename,isInfrared};
+  function parseTemplateParts(template){
+    const raw=String(template||'').replace(/\.jpe?g$/i,''),parts=[];let last=0;
+    raw.replace(/\{([^{}]+)\}/g,(whole,key,offset)=>{
+      if(offset>last)parts.push({type:'text',value:raw.slice(last,offset)});
+      const k=aliases[key]||null;
+      parts.push({type:'token',key:k,label:k?names[k]:key,raw:whole,unknown:!k});
+      last=offset+whole.length;
+      return whole;
+    });
+    if(last<raw.length)parts.push({type:'text',value:raw.slice(last)});
+    return parts;
+  }
+  function formatParts(profile,location,rule,original){
+    const v=values(location,rule,original);
+    const parts=parseTemplateParts(profile.template).map(part=>{
+      if(part.type==='text')return part;
+      const val=part.key?v[part.key]:'';
+      const missing=!part.key||typeof val!=='string'||!val;
+      return {type:'token',key:part.key,label:part.label,value:missing?'[待确认'+part.label+']':val,missing};
+    });
+    parts.push({type:'ext',value:'.jpg'});
+    return parts;
+  }
+  function formatPoleValue(poleCfg,rawPole){
+    let pole=String(rawPole||'');
+    if(!pole)return '';
+    if(poleCfg&&poleCfg.padding)pole=pole.replace(/^(#?)(\d+)(.*)$/,(_m,hash,num,tail)=>hash+num.padStart(poleCfg.padding,'0')+tail);
+    if(poleCfg&&poleCfg.prefix&&!pole.startsWith(poleCfg.prefix))pole=poleCfg.prefix+pole;
+    return pole;
+  }
+  function inspectPath(profile,filePath,rootPath){
+    const all=pathParts(filePath,rootPath);
+    const fileName=all.length?all.pop():'';
+    const stem=fileName.replace(/\.[^.]+$/,'');
+    const dirs=all.map((name,i)=>({name,depth:all.length-i}));
+    const location=parseLocation(profile,filePath,rootPath);
+    const fields={};
+    for(const key of ['line','branch','pole']){
+      if(profile.inputMode==='legacy'){
+        const depth=key==='line'?3:key==='branch'?2:1;
+        const raw=dirs.at(-depth)?.name||'';
+        fields[key]={source:'directory',depth,raw,extracted:key==='pole'?(core.parseLocation(filePath,rootPath).pole||''):location[key]||'',final:location[key]||''};
+      }else{
+        const f=profile.fields[key];
+        const raw=f.source==='directory'?(dirs.at(-f.depth)?.name||''):f.source==='filename'?stem:f.source==='fixed'?f.value:'';
+        const extracted=extract(f,all,stem);
+        fields[key]={source:f.source,depth:f.source==='directory'?f.depth:0,raw,extracted,final:key==='pole'?formatPoleValue(profile.pole,extracted):extracted};
+      }
+    }
+    return {dirs,fileName,stem,location,fields};
+  }
+  function diagnose(profile,filePath,rootPath){
+    const info=inspectPath(profile,filePath,rootPath);
+    if(profile.inputMode==='mapped'&&profile.fields.branch.source==='none'){
+      const parts=parseTemplateParts(profile.template);
+      if(parts.some(p=>p.type==='token'&&p.key==='branch'))return {kind:'branch-in-template',title:'已关闭主支线，但成果格式里还有 {主支线}',detail:'移除 {主支线} 后即可立即生成正常的成果文件名。',action:'remove-branch-token',actionLabel:'一键移除 {主支线}'};
+    }
+    if(profile.inputMode==='legacy'&&!info.location.valid){
+      const d1=info.dirs.at(-1)?.name||'',d2=info.dirs.at(-2)?.name||'';
+      const looksLikePole=/^(?:#?\d+(?:[-_~+]\d+|[A-Za-z])?)(?:号?[杆塔基])?$/.test(d1);
+      const looksLikeLine=/(?:线|线路|kV)/i.test(d2);
+      if(info.dirs.length>=2&&looksLikePole&&looksLikeLine){
+        return {kind:'suggest-two-level',title:'检测到当前目录是「线路 / 杆号」两级结构（无主支线）',detail:'当前选中的是「传统三级校验」，需要“线路/主支线/#杆号”三级目录，因此无法自动识别。',action:'switch-line-pole',actionLabel:'一键切到“线路／数字杆号（无主支线）”'};
+      }
+      if(info.dirs.length>=1){
+        return {kind:'legacy-mismatch',title:'示例路径不符合「传统三级校验」格式',detail:'传统模式要求固定三级目录「含“线”字 / 主支线 / #杆号」。可直接点击上方文件夹卡片改用自定义映射。',action:'switch-mapped',actionLabel:'改用自定义映射'};
+      }
+    }
+    if(profile.inputMode==='mapped'){
+      for(const key of ['line','branch','pole']){
+        const f=profile.fields[key];
+        if(f.source==='directory'&&info.dirs.length>0&&f.depth>info.dirs.length){
+          return {kind:'depth-exceeded',title:`${names[key]}设置的「向上第 ${f.depth} 层」超出了路径层数`,detail:`当前示例路径共有 ${info.dirs.length} 层目录，请点击上方文件夹卡片重新指定${names[key]}所在层。`};
+        }
+      }
+    }
+    return null;
+  }
+  function removeTokenFromTemplate(template,keyToRemove){
+    const parts=parseTemplateParts(template);
+    const out=[];
+    for(let i=0;i<parts.length;i++){
+      const p=parts[i];
+      if(p.type==='token'&&p.key===keyToRemove){
+        if(out.length&&out[out.length-1].type==='text'&&i+1<parts.length&&parts[i+1].type==='text'){
+          // Keep the first separator and drop the second after the removed token.
+          i++;
+        }else if(out.length&&out[out.length-1].type==='text'&&i===parts.length-1){
+          out.pop();
+        }else if(!out.length&&i+1<parts.length&&parts[i+1].type==='text'){
+          i++;
+        }
+        continue;
+      }
+      out.push(p);
+    }
+    // Collapse any leading/trailing pure separator if orphaned.
+    while(out.length&&out[0].type==='text'&&/^[-_\s·.]+$/.test(out[0].value))out.shift();
+    while(out.length&&out[out.length-1].type==='text'&&/^[-_\s·.]+$/.test(out[out.length-1].value))out.pop();
+    return out.map(p=>p.type==='token'?p.raw:p.value).join('');
+  }
+  function replaceSeparators(template,sep){
+    const parts=parseTemplateParts(template);
+    let seenToken=false;
+    return parts.map((p,i)=>{
+      if(p.type==='token'){seenToken=true;return p.raw;}
+      const hasNextToken=parts.slice(i+1).some(x=>x.type==='token');
+      if(seenToken&&hasNextToken&&/^[-_\s·.]+$/.test(p.value))return sep;
+      return p.value;
+    }).join('');
+  }
+  return {KEY,VERSION,names,clone,presets,defaults,validateProfile,validateStore,load,tokens,pathParts,parseLocation,format,locationComplete,validFilename,isInfrared,parseTemplateParts,formatParts,inspectPath,diagnose,removeTokenFromTemplate,replaceSeparators};
 });
