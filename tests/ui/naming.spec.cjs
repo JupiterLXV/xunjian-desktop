@@ -94,3 +94,67 @@ test('visual naming studio: interactive path X-ray assignment, 1-click diagnosti
   expect(errors).toEqual([]);
  }finally{if(app){await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});}await fs.rm(dir,{recursive:true,force:true});}
 });
+test('50.6.0 mixed X-ray directory: bucket filter, smart semantic mode, per-subfolder rules and dual-format triple save',async()=>{
+ test.setTimeout(150000);
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'xj-mixed-xray-'));
+ await fs.cp('app',path.join(dir,'app'),{recursive:true});await fs.mkdir(path.join(dir,'成果'));
+ const r=path.join(dir,'app/renderer.js');await fs.writeFile(r,(await fs.readFile(r,'utf8')).replace('  window.XunjianDesktop={','  window.__mixTest={state:state,save:saveBothFolders,go:switchTo};\n  window.XunjianDesktop={'));
+ const pixels=Buffer.alloc(1200*800*4,120);for(let i=3;i<pixels.length;i+=4)pixels[i]=255;
+ const jpg=jpeg.encode({data:pixels,width:1200,height:800},85).data;
+ const files=[
+  ['220kV Z线11#','处理照片','220kV Z线11#左相小号侧分裂线右线1.jpg'],
+  ['220kV Z线11#','现场照片','scene1.jpg'],
+  ['220kV Z线11#','原始照片','raw1.jpg'],
+  ['接续管','220kV Z线4#-5#右相','处理照片','220kV Z线4#-5#右相1.jpg'],
+  ['接续管','220kV Z线4#-5#右相','原始照片','raw2.jpg']
+ ];
+ for(const segs of files){const p=path.join(dir,'原始照片',...segs);await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,jpg);}
+ let app;const errors=[];
+ try{
+  app=await _electron.launch({args:[...args,'tests/fixture/main.cjs'],env:{...process.env,XUNJIAN_TEST_DIR:dir}});
+  const page=await app.firstWindow();page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1440,height:960});
+  await page.waitForFunction(()=>!!window.__mixTest&&!!document.getElementById('namingApply')&&!!document.getElementById('subdirFilterBar'));
+  if(await page.locator('#noticeClose').isVisible())await page.locator('#noticeClose').click();
+  await page.locator('#btnFolder').click();await page.waitForFunction(()=>__mixTest.state.files.length===5&&!XunjianDesktop.busy());
+  await page.locator('#btnOutput').click();await page.waitForFunction(()=>XunjianDesktop.roots().output&&!XunjianDesktop.busy()&&document.getElementById('desktopSyncStatus').textContent.startsWith('已同步'));
+  // Recurring subfolder filter bar appears automatically with 3 buckets and 1-click "仅看处理照片"
+  await expect(page.locator('#subdirFilterBar')).toBeVisible();
+  await expect(page.locator('#subdirFilterBar .subdir-chip')).toHaveCount(3);
+  await page.locator('.subdir-quick-btn').click();
+  await page.waitForFunction(()=>__mixTest.state.files.length===2&&!XunjianDesktop.busy());
+  // Open Settings -> switch to Smart mode -> verify advanced panel collapses & 2 structures scanned
+  await page.locator('#btnNamingQuickChip').click();
+  await page.locator('.naming-hero-card[data-hero="smart"]').click();
+  await expect(page.locator('#namingAdvancedPanel')).not.toHaveAttribute('open','');
+  await expect(page.locator('#namingStructureTable .naming-struct-row')).toHaveCount(2);
+  // Add a per-subfolder rule for 接续管 -> use {上级目录}-{原文件名}-{部件}-{缺陷}-{等级}
+  const jxgRow=page.locator('#namingStructureTable .naming-struct-row').filter({hasText:'接续管'});
+  await jxgRow.locator('.naming-struct-rule-btn').click();
+  await page.locator('.naming-subrule-row .naming-subrule-tpl').fill('{上级目录}-{原文件名}-{部件}-{缺陷}-{等级}');
+  await page.locator('#namingApply').click();
+  await expect(page.locator('#namingStatus')).toContainText('已保存并应用');
+  await page.locator('#btnCloseSettings').click();
+  await page.waitForFunction(()=>!XunjianDesktop.busy());
+  // Save photo 1 (regular tower -> smart format) and photo 2 (接续管 -> subfolder rule format)
+  async function annotateAndSave(){
+   const item=page.locator('.def-item[data-text="_横担端U型挂板-螺母松动-严重"]'),toggle=item.locator('..').locator('..').locator('.pos-toggle43');
+   if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+   await item.click();
+   const pts=await page.evaluate(()=>{const v=__mixTest.state.view,r=document.getElementById('overlayCanvas').getBoundingClientRect();return [[200,150],[500,400]].map(([x,y])=>({x:r.left+v.cx+v.panX+(x*v.s-v.cx)*v.zoom,y:r.top+v.cy+v.panY+(y*v.s-v.cy)*v.zoom}));});
+   await page.mouse.move(pts[0].x,pts[0].y);await page.mouse.down();await page.mouse.move(pts[1].x,pts[1].y,{steps:5});await page.mouse.up();
+   await page.waitForFunction(()=>!XunjianDesktop.busy());
+   expect(await page.evaluate(()=>__mixTest.save())).toBe(true);
+   await page.waitForFunction(()=>!XunjianDesktop.busy());
+  }
+  await annotateAndSave();
+  await page.evaluate(()=>__mixTest.go(1,true));await page.waitForFunction(()=>!XunjianDesktop.busy());
+  await annotateAndSave();
+  const expected=[
+   '220kV Z线-11#-横担端U型挂板-螺母松动-严重.jpg',
+   '接续管-220kV Z线4#-5#右相1-横担端U型挂板-螺母松动-严重.jpg'
+  ].sort();
+  for(const folder of ['大图','小图','原图'])expect((await fs.readdir(path.join(dir,'成果',folder))).sort()).toEqual(expected);
+  expect(errors).toEqual([]);
+ }finally{if(app){await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});}await fs.rm(dir,{recursive:true,force:true});}
+});

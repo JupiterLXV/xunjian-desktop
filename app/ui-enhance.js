@@ -367,8 +367,99 @@
     pickBtn.after(btn);
   }
 
+  /* 5. Left Sidebar Recurring Subfolder Quick Filter (e.g. 处理照片 / 原始照片 / 现场照片) */
+  function initSubdirFilterBar() {
+    const treeContainer = $('pathTreeContainer');
+    const subApi = window.XunjianDesktop?.subdirs;
+    if (!treeContainer || !subApi || $('subdirFilterBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'subdirFilterBar';
+    bar.className = 'subdir-filter-bar';
+    bar.hidden = true;
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', '高频子目录一键筛选');
+    treeContainer.before(bar);
+
+    function renderBar() {
+      const buckets = subApi.list();
+      if (!buckets.length) {
+        bar.hidden = true;
+        bar.replaceChildren();
+        return;
+      }
+      bar.hidden = false;
+      const excluded = new Set(subApi.excluded());
+      const hiddenCount = buckets.reduce((n, b) => n + (excluded.has(b.name) ? b.count : 0), 0);
+
+      bar.replaceChildren();
+      const head = document.createElement('div');
+      head.className = 'subdir-filter-head';
+      const title = document.createElement('span');
+      title.className = 'subdir-filter-title';
+      title.textContent = hiddenCount > 0 ? `子目录筛选 · 已隐藏 ${hiddenCount} 张` : '子目录筛选（点击隐藏 / 双击只看）';
+      head.append(title);
+
+      const quickWrap = document.createElement('div');
+      quickWrap.className = 'subdir-filter-quick';
+      const processed = buckets.find(b => b.name === '处理照片');
+      if (processed && excluded.size === 0) {
+        const onlyBtn = document.createElement('button');
+        onlyBtn.type = 'button';
+        onlyBtn.className = 'mini-tool-btn subdir-quick-btn';
+        onlyBtn.textContent = '仅看处理照片';
+        onlyBtn.addEventListener('click', () => {
+          subApi.setExcluded(buckets.filter(b => b.name !== '处理照片').map(b => b.name));
+        });
+        quickWrap.append(onlyBtn);
+      } else if (excluded.size > 0) {
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'mini-tool-btn subdir-quick-btn';
+        resetBtn.textContent = '显示全部';
+        resetBtn.addEventListener('click', () => subApi.setExcluded([]));
+        quickWrap.append(resetBtn);
+      }
+      head.append(quickWrap);
+      bar.append(head);
+
+      const chips = document.createElement('div');
+      chips.className = 'subdir-filter-chips';
+      for (const b of buckets) {
+        const active = !excluded.has(b.name);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'subdir-chip' + (active ? ' is-on' : ' is-off');
+        btn.dataset.subdir = b.name;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.title = active
+          ? `当前显示「${b.name}」（共 ${b.count} 张）。单击隐藏，双击仅看此目录`
+          : `已隐藏「${b.name}」（共 ${b.count} 张）。单击恢复显示，双击仅看此目录`;
+        btn.innerHTML = `<span class="subdir-chip-mark">${active ? '✓' : '✕'}</span><span class="subdir-chip-name"></span><span class="subdir-chip-num">${b.count}</span>`;
+        btn.querySelector('.subdir-chip-name').textContent = b.name;
+
+        btn.addEventListener('click', () => {
+          const next = new Set(subApi.excluded());
+          if (next.has(b.name)) next.delete(b.name);
+          else next.add(b.name);
+          subApi.setExcluded(Array.from(next));
+        });
+        btn.addEventListener('dblclick', e => {
+          e.preventDefault();
+          subApi.setExcluded(buckets.filter(x => x.name !== b.name).map(x => x.name));
+        });
+        chips.append(btn);
+      }
+      bar.append(chips);
+    }
+
+    window.addEventListener('xunjian-dataset-changed', renderBar);
+    renderBar();
+  }
+
   initSettingsEnhancements();
   initToolbarEnhancements();
   initSidePanelEnhancements();
   initEmptyEnhancements();
+  initSubdirFilterBar();
 })();
