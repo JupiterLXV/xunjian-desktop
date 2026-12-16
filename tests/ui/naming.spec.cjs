@@ -87,10 +87,25 @@ test('visual naming studio: interactive path X-ray assignment, 1-click diagnosti
   await expect(page.locator('#namingDirtyBadge')).toBeVisible();
   await page.locator('#namingRevert').click();
   await expect(page.locator('#namingDirtyBadge')).toBeHidden();
+  // True tabbed Settings: switching to Appearance hides Naming page (no stacked cards) & zero emojis
+  await page.locator('.settings-nav-item[data-tab="appearance"]').click();
+  await expect(page.locator('.settings-tab-page[data-tab-page="naming"]')).toBeHidden();
+  await expect(page.locator('.settings-tab-page[data-tab-page="appearance"]')).toBeVisible();
+  const hasEmoji=await page.evaluate(()=>/\p{Extended_Pictographic}/u.test(document.getElementById('settingsPanel').textContent||''));
+  expect(hasEmoji).toBe(false);
   // Theme swatch syncs #themeSelect and body class
   await page.locator('.theme-swatch-btn[data-theme-val="ocean"]').click();
   await expect(page.locator('#themeSelect')).toHaveValue('ocean');
   await expect(page.locator('body')).toHaveClass(/theme-ocean/);
+  await page.locator('#btnCloseSettings').click();
+  // Collapsible #smallPanel toggles & persists in localStorage
+  await expect(page.locator('#smallPanelBody')).toBeVisible();
+  await page.locator('#btnToggleSmallPanel').click();
+  await expect(page.locator('#smallPanelBody')).toBeHidden();
+  await expect(page.locator('#btnToggleSmallPanel')).toHaveAttribute('aria-expanded','false');
+  expect(await page.evaluate(()=>localStorage.getItem('xunjian_small_preview_collapsed_v1'))).toBe('1');
+  await page.locator('#btnToggleSmallPanel').click();
+  await expect(page.locator('#smallPanelBody')).toBeVisible();
   expect(errors).toEqual([]);
  }finally{if(app){await app.evaluate(({app})=>app.exit(0)).catch(()=>{});await app.close().catch(()=>{});}await fs.rm(dir,{recursive:true,force:true});}
 });
@@ -116,7 +131,12 @@ test('50.6.0 mixed X-ray directory: bucket filter, smart semantic mode, per-subf
   await page.setViewportSize({width:1440,height:960});
   await page.waitForFunction(()=>!!window.__mixTest&&!!document.getElementById('namingApply')&&!!document.getElementById('subdirFilterBar'));
   if(await page.locator('#noticeClose').isVisible())await page.locator('#noticeClose').click();
-  await page.locator('#btnFolder').click();await page.waitForFunction(()=>__mixTest.state.files.length===5&&!XunjianDesktop.busy());
+  await page.locator('#btnFolder').click();await page.waitForFunction(()=>__mixTest.state.files.length===5&&!XunjianDesktop.busy()&&!document.getElementById('sideScroll').inert&&document.querySelectorAll('#sideScroll .def-item').length>20);
+  // Right panel defect items omit default '· 一般' label while keeping severe/critical badges
+  const defTexts=await page.locator('#sideScroll .def-item').evaluateAll(els=>els.map(e=>e.textContent||''));
+  expect(defTexts.length).toBeGreaterThan(20);
+  expect(defTexts.some(t=>t.includes('一般'))).toBe(false);
+  expect(await page.locator('#sideScroll .def-sev-badge.is-severe').count()).toBeGreaterThan(0);
   await page.locator('#btnOutput').click();await page.waitForFunction(()=>XunjianDesktop.roots().output&&!XunjianDesktop.busy()&&document.getElementById('desktopSyncStatus').textContent.startsWith('已同步'));
   // Recurring subfolder filter bar appears automatically with 3 buckets and 1-click "仅看处理照片"
   await expect(page.locator('#subdirFilterBar')).toBeVisible();

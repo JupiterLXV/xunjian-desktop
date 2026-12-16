@@ -2614,7 +2614,8 @@
     var rule=currentRule62(t);
     if(!rule)return '';
     var selected=curName()&&getMeta(curName()).appended[0]===t;
-    return '<div class="def-item '+(rule.severity==='危急'?'is-critical-item':'')+'" draggable="true" data-category="'+esc(cat)+'" data-text="'+esc(t)+'" title="点击选择此完整规则'+(rule.note?'；'+esc(rule.note):'')+'"'+(selected?' style="outline:1px solid var(--accent)"':'')+'><span class="t">'+esc(rule.description)+' · '+esc(rule.severity)+(rule.note?'<small class="rule-note">'+esc(rule.note)+'</small>':'')+'</span></div>';
+    var sevHtml=rule.severity==='危急'?'<span class="def-sev-badge is-critical">危急</span>':rule.severity==='严重'?'<span class="def-sev-badge is-severe">严重</span>':'';
+    return '<div class="def-item'+(rule.severity==='危急'?' is-critical-item':'')+(selected?' is-selected':'')+'" draggable="true" data-category="'+esc(cat)+'" data-text="'+esc(t)+'" title="点击选择此完整规则'+(rule.note?'；'+esc(rule.note):'')+'"><span class="t">'+esc(rule.description)+(rule.note?'<small class="rule-note">'+esc(rule.note)+'</small>':'')+'</span>'+sevHtml+'</div>';
   }
 
 

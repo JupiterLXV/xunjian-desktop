@@ -137,6 +137,7 @@ test('preserve all 11 themes, dark mode, original keyboard shortcuts and reduced
  const f=await fixture(),{page}=f;
  try{
   await page.locator('#btnSettings').click();
+  await page.locator('.settings-nav-item[data-tab="appearance"]').click();
   const themes=await page.locator('#themeSelect option').evaluateAll(es=>es.map(e=>e.value));expect(themes).toHaveLength(11);
   for(const value of themes){await page.locator('#themeSelect').selectOption(value);if(value!=='light')await expect(page.locator('body')).toHaveClass(new RegExp('theme-'+value));}
   await page.emulateMedia({reducedMotion:'reduce'});expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);

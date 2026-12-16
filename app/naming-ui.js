@@ -24,11 +24,19 @@
     original: { label: '原文件名', cls: 'tok-original' }
   };
 
+  const SVG_ICONS = {
+    simple: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
+    smart: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>',
+    custom: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>'
+  };
+
   const QUICK_SUB_TEMPLATES = [
-    { label: '原文件名 + 缺陷（推荐X光/已命名图）', tpl: '{原文件名}-{部件}-{缺陷}-{等级}' },
-    { label: '所在目录 + 原文件名 + 缺陷', tpl: '{所在目录}-{原文件名}-{部件}-{缺陷}-{等级}' },
-    { label: '上级目录 + 所在目录 + 缺陷', tpl: '{上级目录}-{所在目录}-{部件}-{缺陷}-{等级}' },
-    { label: '智能线路 + 主支线 + 杆号 + 缺陷', tpl: '{线路}-{主支线}-{杆号}-{部件}-{缺陷}-{等级}' },
+    { label: '原文件名 + 缺陷（推荐X光/已命名图）', tpl: '{原文件名}-{部件}-{缺陷}' },
+    { label: '原文件名 + 缺陷 + 等级', tpl: '{原文件名}-{部件}-{缺陷}-{等级}' },
+    { label: '所在目录 + 原文件名 + 缺陷', tpl: '{所在目录}-{原文件名}-{部件}-{缺陷}' },
+    { label: '上级目录 + 所在目录 + 缺陷', tpl: '{上级目录}-{所在目录}-{部件}-{缺陷}' },
+    { label: '智能线路 + 主支线 + 杆号 + 缺陷 + 等级', tpl: '{线路}-{主支线}-{杆号}-{部件}-{缺陷}-{等级}' },
     { label: '智能线路 + 杆号 + 缺陷（无主支线）', tpl: '{线路}-{杆号}-{部件}-{缺陷}-{等级}' }
   ];
 
@@ -55,17 +63,17 @@
     <!-- 核心 3 模式大卡片（一眼看懂） -->
     <div class="naming-hero-modes" role="radiogroup" aria-label="核心命名模式">
       <button type="button" class="naming-hero-card" data-hero="simple">
-        <div class="naming-hero-top"><span class="naming-hero-ico">⚡</span><strong>极简原名（万能最简）</strong></div>
+        <div class="naming-hero-top"><span class="naming-hero-ico">${SVG_ICONS.simple}</span><strong>极简原名（万能最简）</strong></div>
         <p>直接用 <b>原文件名 + 缺陷标签</b> 保存，无视目录几层、永不报“待确认”。</p>
         <div class="naming-hero-tags"><span>X光照片</span><span>已命名文件</span><span>变电站/混排</span></div>
       </button>
       <button type="button" class="naming-hero-card" data-hero="smart">
-        <div class="naming-hero-top"><span class="naming-hero-ico">🧠</span><strong>全能智能识别</strong><em class="naming-rec-tag">推荐</em></div>
+        <div class="naming-hero-top"><span class="naming-hero-ico">${SVG_ICONS.smart}</span><strong>全能智能识别</strong><em class="naming-rec-tag">推荐</em></div>
         <p>按语义自动拆出线路、杆号与类别，跳过“处理照片”等壳目录，多结构混排一次通吃。</p>
         <div class="naming-hero-tags"><span>220kV Z线11#</span><span>接续管</span><span>二/三级混排</span></div>
       </button>
       <button type="button" class="naming-hero-card" data-hero="custom">
-        <div class="naming-hero-top"><span class="naming-hero-ico">⚙</span><strong>高级层级 / 旧版规则</strong></div>
+        <div class="naming-hero-top"><span class="naming-hero-ico">${SVG_ICONS.custom}</span><strong>高级层级 / 旧版规则</strong></div>
         <p>沿用传统三级固定校验，或手动指定目录层数、分隔符取段与前后缀修剪。</p>
         <div class="naming-hero-tags"><span>旧版兼容</span><span>逐层精配</span></div>
       </button>
@@ -448,8 +456,8 @@
   }
 
   function schemeSummary(p) {
-    if (p.inputMode === 'simple') return '⚡ 原文件名 + 缺陷（万能）';
-    if (p.inputMode === 'smart') return '🧠 全能智能识别' + (p.subRules?.length ? ` · ${p.subRules.length}条分目录规则` : '');
+    if (p.inputMode === 'simple') return '原文件名 + 缺陷（万能）';
+    if (p.inputMode === 'smart') return '全能智能识别' + (p.subRules?.length ? ` · ${p.subRules.length}条分目录规则` : '');
     if (p.inputMode === 'legacy') return '传统三级：线路 / 主支线 / #杆号';
     const pieces = [];
     for (const key of ['line', 'branch', 'pole']) {
@@ -498,7 +506,7 @@
       tplInput.className = 'naming-subrule-tpl';
       tplInput.maxLength = 240;
       tplInput.spellcheck = false;
-      tplInput.placeholder = '{原文件名}-{部件}-{缺陷}-{等级}';
+      tplInput.placeholder = '{原文件名}-{部件}-{缺陷}';
       tplInput.value = r.template || '';
       tplWrap.append(tplInput);
 
@@ -541,7 +549,7 @@
     const next = existing.concat([{
       id: 'sr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
       match: matchKeyword,
-      template: tpl || '{原文件名}-{部件}-{缺陷}-{等级}'
+      template: tpl || '{原文件名}-{部件}-{缺陷}'
     }]);
     renderSubRulesEditor(next);
     markDirty('已新增分目录规则；请确认下方预览后点击“保存并应用方案”。');
@@ -565,7 +573,7 @@
       const btnFolder = document.createElement('button');
       btnFolder.type = 'button';
       btnFolder.className = 'mini-tool-btn naming-opt-pill' + (hasFolder ? ' active' : '');
-      btnFolder.textContent = (hasFolder ? '✓ ' : '+ ') + '带上所在目录名（防重名）';
+      btnFolder.textContent = (hasFolder ? '已带上' : '+ 带上') + '所在目录名（防重名）';
       btnFolder.addEventListener('click', () => {
         const el = $('namingTemplate');
         if (hasFolder) el.value = N.removeTokenFromTemplate(el.value, 'folder');
@@ -577,7 +585,7 @@
       const btnParent = document.createElement('button');
       btnParent.type = 'button';
       btnParent.className = 'mini-tool-btn naming-opt-pill' + (hasParent ? ' active' : '');
-      btnParent.textContent = (hasParent ? '✓ ' : '+ ') + '带上上级目录名';
+      btnParent.textContent = (hasParent ? '已带上' : '+ 带上') + '上级目录名';
       btnParent.addEventListener('click', () => {
         const el = $('namingTemplate');
         if (hasParent) el.value = N.removeTokenFromTemplate(el.value, 'parent');
@@ -603,7 +611,7 @@
       const prefBtn = document.createElement('button');
       prefBtn.type = 'button';
       prefBtn.className = 'mini-tool-btn naming-opt-pill' + (curPrefix === '#' ? ' active' : '');
-      prefBtn.textContent = curPrefix === '#' ? '✓ 杆号加 # 前缀' : '+ 杆号加 # 前缀';
+      prefBtn.textContent = curPrefix === '#' ? '已开启：杆号加 # 前缀' : '+ 杆号加 # 前缀';
       prefBtn.addEventListener('click', () => {
         $('namingPolePrefix').value = curPrefix === '#' ? '' : '#';
         markDirty();
@@ -613,7 +621,7 @@
       const padBtn = document.createElement('button');
       padBtn.type = 'button';
       padBtn.className = 'mini-tool-btn naming-opt-pill' + (curPad === 3 ? ' active' : '');
-      padBtn.textContent = curPad === 3 ? '✓ 杆号补齐 3 位（如 001）' : '+ 杆号补齐 3 位';
+      padBtn.textContent = curPad === 3 ? '已开启：杆号补齐 3 位' : '+ 杆号补齐 3 位';
       padBtn.addEventListener('click', () => {
         $('namingPolePadding').value = curPad === 3 ? '0' : '3';
         markDirty();
@@ -637,7 +645,7 @@
       table.replaceChildren();
       return;
     }
-    const rule = api.sample().rule || { component: '绝缘子', description: '破损', severity: '一般' };
+    const rule = api.sample().rule || { component: '绝缘子', description: '破损', severity: '严重', explicitSeverity: true };
     const structures = N.scanStructures(p, files, rootPath, rule);
     if (!structures.length) {
       wrap.hidden = true;
@@ -656,7 +664,7 @@
 
       const pat = document.createElement('div');
       pat.className = 'naming-struct-pattern';
-      pat.innerHTML = `<span class="naming-struct-ico">📂</span><strong>${escapeHtml(st.pattern)}</strong><span class="naming-struct-count">${st.folderCount} 个目录 · ${st.count} 张</span>`;
+      pat.innerHTML = `<span class="naming-struct-ico">${SVG_ICONS.folder}</span><strong>${escapeHtml(st.pattern)}</strong><span class="naming-struct-count">${st.folderCount} 个目录 · ${st.count} 张</span>`;
 
       const right = document.createElement('div');
       right.className = 'naming-struct-actions';
@@ -688,7 +696,7 @@
 
       const out = document.createElement('div');
       out.className = 'naming-struct-output';
-      out.textContent = st.error ? '⚠ ' + st.error : '➜ ' + st.previewName;
+      out.textContent = st.error ? '异常：' + st.error : '输出：' + st.previewName;
 
       row.append(head, out);
       table.append(row);
@@ -858,7 +866,7 @@
     const verdict = $('namingIrVerdict');
     if (info && info.fileName) {
       const isIr = N.isInfrared(p, info.fileName);
-      verdict.textContent = isIr ? '示例判定：红外图' : '示例判定：可见光图 ✓';
+      verdict.textContent = isIr ? '示例判定：红外图' : '示例判定：可见光图';
       verdict.classList.toggle('is-ir', isIr);
     } else {
       verdict.textContent = '';
@@ -1316,7 +1324,7 @@
       renderStructureTable(p);
       const location = N.parseLocation(p, input, '');
       const s = api.sample();
-      const rule = s.rule || { component: '绝缘子', description: '破损', severity: '一般' };
+      const rule = s.rule || { component: '绝缘子', description: '破损', severity: '严重', explicitSeverity: true };
       const origFile = input.split(/[\\/]/).pop();
       const name = N.format(p, location, rule, origFile, false, input);
       const coloredParts = N.formatParts(p, location, rule, origFile, input);
@@ -1365,7 +1373,7 @@
       note.className = 'naming-pv-note';
       note.textContent = s.rule
         ? '采用当前选中的缺陷规则'
-        : '预览示例标签：绝缘子／破损／一般（保存时使用实际选中的标签）';
+        : '预览示例标签：绝缘子／破损／严重（保存时使用实际选中的标签）';
       target.append(note);
 
       const tree = document.createElement('div');
@@ -1422,7 +1430,7 @@
         }
         $('namingInputMode').value = 'simple';
         if (!$('namingTemplate').value.includes('{原文件名}') && !$('namingTemplate').value.includes('{original}')) {
-          $('namingTemplate').value = '{原文件名}-{部件}-{缺陷}-{等级}';
+          $('namingTemplate').value = '{原文件名}-{部件}-{缺陷}';
         }
         if ($('namingInfrared').value === 'trailing') $('namingInfrared').value = 'marker';
         $('namingAdvancedPanel').open = false;
@@ -1437,7 +1445,7 @@
           return;
         }
         $('namingInputMode').value = 'smart';
-        if ($('namingTemplate').value === '{原文件名}-{部件}-{缺陷}-{等级}') {
+        if ($('namingTemplate').value === '{原文件名}-{部件}-{缺陷}' || $('namingTemplate').value === '{原文件名}-{部件}-{缺陷}-{等级}') {
           $('namingTemplate').value = '{线路}-{主支线}-{杆号}-{部件}-{缺陷}-{等级}';
         }
         if ($('namingInfrared').value === 'trailing') $('namingInfrared').value = 'marker';

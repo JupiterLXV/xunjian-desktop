@@ -76,8 +76,13 @@ test('naming 50.6.0: smart semantic engine, simple mode, mixed subfolder rules, 
  assert.deepEqual(N.parseLocation(smart,'D:/原始照片/10kV枫墩188线/良久支线/#001/DJI_0001_V.jpg',''),{line:'10kV枫墩188线',branch:'良久支线',pole:'#001',valid:true});
  assert.deepEqual(N.parseLocation(smart,'E:/原始照片/110kV1258多阳一线（文杰）/88+1/DJI_0001_V_abc.JPG',''),{line:'110kV1258多阳一线',branch:'',pole:'88+1',valid:true});
  assert.deepEqual(N.parseLocation(smart,'E:/巡检/东风变电站/110kV间隔/主变本体/IMG_001.jpg',''),{line:'110kV间隔',branch:'',pole:'主变本体',valid:true});
- // Simple mode: original filename + defect
- assert.equal(N.format(simple,N.parseLocation(simple,p1,''),rule,'220kV Z线11#左相小号侧分裂线右线1.jpg',false,p1),'220kV Z线11#左相小号侧分裂线右线1-自定义部件-新增缺陷-严重.jpg');
+ // Simple mode: original filename + defect (no forced severity suffix by default)
+ assert.equal(N.format(simple,N.parseLocation(simple,p1,''),rule,'220kV Z线11#左相小号侧分裂线右线1.jpg',false,p1),'220kV Z线11#左相小号侧分裂线右线1-自定义部件-新增缺陷.jpg');
+ // Custom tag without explicit severity (explicitSeverity:false, severity:'一般') omits '-一般' in smart/simple, preserves legacy
+ const customNoSev={component:'接续管',description:'疑似漏压',severity:'一般',explicitSeverity:false};
+ assert.equal(N.format(smart,l1,customNoSev,'220kV Z线11#左相小号侧分裂线右线1.jpg',false,p1),'220kV Z线-11#-接续管-疑似漏压.jpg');
+ assert.equal(N.format(simple,N.parseLocation(simple,p1,''),customNoSev,'220kV Z线11#左相小号侧分裂线右线1.jpg',false,p1),'220kV Z线11#左相小号侧分裂线右线1-接续管-疑似漏压.jpg');
+ assert.equal(N.format(N.presets()[0],{line:'10kV测试线',branch:'主线',pole:'#001',valid:true},customNoSev,'DJI_0001_V.jpg',false),'10kV测试线-主线-#001-接续管-疑似漏压-一般.jpg');
  // Per-subfolder override rules
  const mixed=N.validateProfile({...smart,subRules:[{id:'sr-1',match:'接续管',template:'{上级目录}-{原文件名}-{部件}-{缺陷}-{等级}'}]});
  assert.equal(N.format(mixed,l1,rule,'220kV Z线11#左相小号侧分裂线右线1.jpg',false,p1),'220kV Z线-11#-自定义部件-新增缺陷-严重.jpg');

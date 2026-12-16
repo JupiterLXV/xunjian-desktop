@@ -27,7 +27,7 @@
     {id:'legacy',name:'原有规则：线路／主支线／杆号',inputMode:'legacy',fields:{line:field(3),branch:field(2),pole:field(1)},pole:{prefix:'',padding:0},infrared:'trailing',template:'{线路}-{主支线}-{杆号}-{部件}-{缺陷}-{等级}',smartStripRemark:false,subRules:[]},
     {id:'line-pole',name:'线路／数字杆号（无主支线）',inputMode:'mapped',fields:{line:field(2),branch:{...field(1),source:'none'},pole:field(1)},pole:{prefix:'',padding:0},infrared:'marker',template:'{线路}-{杆号}-{部件}-{缺陷}-{等级}',smartStripRemark:false,subRules:[]},
     {id:'smart-auto',name:'全能智能识别（多结构自动适配）',inputMode:'smart',fields:{line:field(3),branch:field(2),pole:field(1)},pole:{prefix:'',padding:0},infrared:'marker',template:'{线路}-{主支线}-{杆号}-{部件}-{缺陷}-{等级}',smartStripRemark:true,subRules:[]},
-    {id:'simple-original',name:'极简原名（原文件名 + 缺陷）',inputMode:'simple',fields:{line:field(2),branch:{...field(1),source:'none'},pole:field(1)},pole:{prefix:'',padding:0},infrared:'marker',template:'{原文件名}-{部件}-{缺陷}-{等级}',smartStripRemark:false,subRules:[]}
+    {id:'simple-original',name:'极简原名（原文件名 + 缺陷）',inputMode:'simple',fields:{line:field(2),branch:{...field(1),source:'none'},pole:field(1)},pole:{prefix:'',padding:0},infrared:'marker',template:'{原文件名}-{部件}-{缺陷}',smartStripRemark:false,subRules:[]}
   ];}
 
   function tokens(template){
@@ -229,9 +229,10 @@
     return {template:matched?matched.template:profile.template,matchedRule:matched};
   }
 
-  function values(location,rule,original,filePath,rootPath){
+  function values(location,rule,original,filePath,rootPath,flexible=false){
     const ctx=filePath?folderContext(filePath,rootPath||''):(location?._ctx||{folder:'',parent:'',leaf:''});
     const origStem=String(original||ctx.fileName||'').replace(/\.[^.]+$/,'');
+    const implicitNormal=flexible&&rule&&rule.explicitSeverity===false&&rule.severity==='一般';
     return {
       line:location?.line||'',
       branch:location?.branch||'',
@@ -241,7 +242,7 @@
       leaf:ctx.leaf||'',
       component:rule?.component||'',
       description:rule?.description||'',
-      severity:rule?.severity||'',
+      severity:implicitNormal?'':(rule?.severity||''),
       original:origStem
     };
   }
@@ -289,12 +290,13 @@
 
   function format(profile,location,rule,original,preview=false,filePath='',rootPath=''){
     const resolved=resolveTemplate(profile,filePath,location);
-    const v=values(location,rule,original,filePath,rootPath);
     const flexible=profile.inputMode==='smart'||profile.inputMode==='simple'||!!resolved.matchedRule;
+    const v=values(location,rule,original,filePath,rootPath,flexible);
+    const omitImplicitSeverity=flexible&&rule&&rule.explicitSeverity===false&&rule.severity==='一般';
     let parts=parseTemplateParts(resolved.template);
     for(const p of parts){if(p.type==='token'&&!p.key)throw Error('未知命名字段：'+p.raw);}
     if(flexible){
-      parts=omitEmptyParts(parts,p=>OPTIONAL_SMART_TOKENS.has(p.key)&&!v[p.key]);
+      parts=omitEmptyParts(parts,p=>(OPTIONAL_SMART_TOKENS.has(p.key)||(omitImplicitSeverity&&p.key==='severity'))&&!v[p.key]);
     }
     const body=parts.map(p=>{
       if(p.type==='text')return p.value;
@@ -312,11 +314,12 @@
 
   function formatParts(profile,location,rule,original,filePath='',rootPath=''){
     const resolved=resolveTemplate(profile,filePath,location);
-    const v=values(location,rule,original,filePath,rootPath);
     const flexible=profile.inputMode==='smart'||profile.inputMode==='simple'||!!resolved.matchedRule;
+    const v=values(location,rule,original,filePath,rootPath,flexible);
+    const omitImplicitSeverity=flexible&&rule&&rule.explicitSeverity===false&&rule.severity==='一般';
     let parts=parseTemplateParts(resolved.template);
     if(flexible){
-      parts=omitEmptyParts(parts,p=>OPTIONAL_SMART_TOKENS.has(p.key)&&!v[p.key]);
+      parts=omitEmptyParts(parts,p=>(OPTIONAL_SMART_TOKENS.has(p.key)||(omitImplicitSeverity&&p.key==='severity'))&&!v[p.key]);
     }
     const out=parts.map(part=>{
       if(part.type==='text')return part;

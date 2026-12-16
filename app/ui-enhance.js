@@ -2,22 +2,26 @@
   'use strict';
   const $ = id => document.getElementById(id);
 
-  function openSettingsTo(sectionId) {
+  const NAV_ICONS = {
+    naming: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="9" y1="14" x2="15" y2="14"/></svg>',
+    appearance: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" fill-opacity="0.16"/></svg>',
+    templates: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    controls: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6.01" y2="9"/><line x1="10" y1="9" x2="10.01" y2="9"/><line x1="14" y1="9" x2="14.01" y2="9"/><line x1="18" y1="9" x2="18.01" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>',
+    data: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'
+  };
+
+  let activateSettingsTab = () => {};
+
+  function openSettingsTo(tabKey) {
     const panel = $('settingsPanel');
     const btn = $('btnSettings');
     if (!panel || !btn) return;
+    if (tabKey) activateSettingsTab(tabKey);
     if (!panel.classList.contains('show')) btn.click();
-    requestAnimationFrame(() => {
-      const target = sectionId ? $(sectionId) : null;
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        target.classList.add('settings-flash-highlight');
-        setTimeout(() => target.classList.remove('settings-flash-highlight'), 900);
-      }
-    });
   }
 
-  /* 1. Upgrade Settings Panel with sticky Left Navigation Rail + Visual Theme Swatches + Clean Shortcut Grid */
+  /* 1. True Single-Page Tabbed Settings Studio (ZERO stacked unrelated cards!) */
   function initSettingsEnhancements() {
     const panel = $('settingsPanel');
     if (!panel) return;
@@ -25,83 +29,84 @@
     if (!grid) return;
 
     const sections = Array.from(grid.querySelectorAll(':scope > .settings-section'));
-    const navMeta = [
-      { match: s => s.id === 'namingSettings', id: 'namingSettings', icon: '📁', label: '目录与成果命名', badge: true },
-      { match: s => /外观与布局/.test(s.querySelector('h3')?.textContent || ''), id: 'settingsSecAppearance', icon: '🎨', label: '外观与主题' },
-      { match: s => /规则与模板/.test(s.querySelector('h3')?.textContent || ''), id: 'settingsSecTemplates', icon: '🏷', label: '规则与模板' },
-      { match: s => /键盘快捷键/.test(s.querySelector('h3')?.textContent || ''), id: 'settingsSecKeyboard', icon: '⌨', label: '键盘快捷键' },
-      { match: s => /鼠标操作/.test(s.querySelector('h3')?.textContent || ''), id: 'settingsSecMouse', icon: '🖱', label: '鼠标操作' },
-      { match: s => /输出与进度/.test(s.querySelector('h3')?.textContent || ''), id: 'settingsSecData', icon: '📦', label: '输出与数据' },
-      { match: s => /使用与保存/.test(s.querySelector('h3')?.textContent || ''), id: 'settingsSecAbout', icon: '💡', label: '使用与快捷键' }
+    const findSec = pred => sections.find(pred);
+
+    const secNaming = $('namingSettings');
+    const secAppearance = findSec(s => /外观与布局/.test(s.querySelector('h3')?.textContent || ''));
+    const secTemplates = findSec(s => /规则与模板/.test(s.querySelector('h3')?.textContent || ''));
+    const secKeyboard = findSec(s => /键盘快捷键/.test(s.querySelector('h3')?.textContent || ''));
+    const secMouse = findSec(s => /鼠标操作/.test(s.querySelector('h3')?.textContent || ''));
+    const secData = findSec(s => /输出与进度/.test(s.querySelector('h3')?.textContent || ''));
+    const secAbout = findSec(s => /使用与保存/.test(s.querySelector('h3')?.textContent || ''));
+
+    if (secAppearance) secAppearance.id = 'settingsSecAppearance';
+    if (secTemplates) secTemplates.id = 'settingsSecTemplates';
+    if (secKeyboard) secKeyboard.id = 'settingsSecKeyboard';
+    if (secMouse) secMouse.id = 'settingsSecMouse';
+    if (secData) secData.id = 'settingsSecData';
+    if (secAbout) secAbout.id = 'settingsSecAbout';
+
+    const tabs = [
+      { key: 'naming', label: '目录与成果命名', icon: NAV_ICONS.naming, badge: true, cols: 1, items: [secNaming] },
+      { key: 'appearance', label: '外观与主题', icon: NAV_ICONS.appearance, cols: 1, items: [secAppearance] },
+      { key: 'templates', label: '规则与模板', icon: NAV_ICONS.templates, cols: 1, items: [secTemplates] },
+      { key: 'controls', label: '快捷键与鼠标', icon: NAV_ICONS.controls, cols: 2, items: [secKeyboard, secMouse] },
+      { key: 'data', label: '数据与说明', icon: NAV_ICONS.data, cols: 2, items: [secData, secAbout] }
     ];
 
     const layout = document.createElement('div');
     layout.className = 'settings-body-layout';
     const nav = document.createElement('nav');
     nav.className = 'settings-nav';
-    nav.setAttribute('aria-label', '设置分组导航');
-    const scrollArea = document.createElement('div');
-    scrollArea.className = 'settings-scroll-area';
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', '设置分类');
+    const pagesWrap = document.createElement('div');
+    pagesWrap.className = 'settings-scroll-area';
 
-    grid.before(layout);
-    scrollArea.append(grid);
-    layout.append(nav, scrollArea);
-
-    const navItems = [];
-    let lockNavUntil = 0;
-    for (const sec of sections) {
-      const info = navMeta.find(m => m.match(sec));
-      if (!info) continue;
-      if (!sec.id) sec.id = info.id;
+    const tabEntries = new Map();
+    for (const tab of tabs) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'settings-nav-item';
-      btn.dataset.targetId = sec.id;
-      btn.innerHTML = `<span class="settings-nav-ico" aria-hidden="true">${info.icon}</span><span class="settings-nav-txt">${info.label}</span>${info.badge ? '<span id="settingsNavDirtyDot" class="settings-nav-dot" hidden title="命名方案有未保存修改"></span>' : ''}`;
-      btn.addEventListener('click', () => {
-        lockNavUntil = Date.now() + 650;
-        setActiveNav(sec.id);
-        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        sec.classList.add('settings-flash-highlight');
-        setTimeout(() => sec.classList.remove('settings-flash-highlight'), 900);
-      });
-      nav.append(btn);
-      navItems.push({ id: sec.id, sec, btn });
-    }
+      btn.setAttribute('role', 'tab');
+      btn.dataset.tab = tab.key;
+      btn.innerHTML = `<span class="settings-nav-ico">${tab.icon}</span><span class="settings-nav-txt">${tab.label}</span>${tab.badge ? '<span id="settingsNavDirtyDot" class="settings-nav-dot" hidden title="命名方案有未保存修改"></span>' : ''}`;
 
-    function setActiveNav(activeId) {
-      for (const item of navItems) {
-        const on = item.id === activeId;
-        item.btn.classList.toggle('active', on);
-        item.btn.setAttribute('aria-current', on ? 'true' : 'false');
+      const page = document.createElement('div');
+      page.className = 'settings-tab-page settings-cols-' + tab.cols;
+      page.setAttribute('role', 'tabpanel');
+      page.dataset.tabPage = tab.key;
+      for (const sec of tab.items) {
+        if (sec) page.append(sec);
       }
+
+      btn.addEventListener('click', () => activateSettingsTab(tab.key));
+      nav.append(btn);
+      pagesWrap.append(page);
+      tabEntries.set(tab.key, { btn, page });
     }
-    if (navItems.length) setActiveNav(navItems[0].id);
 
-    let scrollRaf = 0;
-    scrollArea.addEventListener('scroll', () => {
-      if (scrollRaf || Date.now() < lockNavUntil) return;
-      scrollRaf = requestAnimationFrame(() => {
-        scrollRaf = 0;
-        const top = scrollArea.getBoundingClientRect().top + 56;
-        let active = navItems[0]?.id;
-        let bestTop = -Infinity;
-        for (const item of navItems) {
-          const secTop = item.sec.getBoundingClientRect().top;
-          if (secTop <= top && secTop > bestTop + 4) {
-            bestTop = secTop;
-            active = item.id;
-          }
-        }
-        if (active) setActiveNav(active);
-      });
-    }, { passive: true });
+    // Keep .settings-grid container mounted (now empty wrapper) inside pagesWrap or replace cleanly
+    grid.before(layout);
+    grid.remove();
+    layout.append(nav, pagesWrap);
 
-    // Add ESC shortcut hint to header close button area
+    activateSettingsTab = key => {
+      if (!tabEntries.has(key)) key = 'naming';
+      for (const [k, entry] of tabEntries.entries()) {
+        const active = k === key;
+        entry.btn.classList.toggle('active', active);
+        entry.btn.setAttribute('aria-selected', String(active));
+        entry.page.hidden = !active;
+        entry.page.classList.toggle('is-active', active);
+      }
+      pagesWrap.scrollTop = 0;
+    };
+    activateSettingsTab('naming');
+
     const head = panel.querySelector('.settings-heading p');
-    if (head) head.textContent = '目录与命名方案、外观主题、快捷键与分类模板';
+    if (head) head.textContent = '目录与命名方案、外观主题、规则模板与操作偏好';
 
-    // Sync dirty indicator on left nav
     window.addEventListener('xunjian-naming-dirty', e => {
       const dot = $('settingsNavDirtyDot');
       if (dot) dot.hidden = !e.detail?.dirty;
@@ -109,20 +114,19 @@
 
     // Visual Theme Swatches synced with #themeSelect
     const themeSelect = $('themeSelect');
-    const appearanceSec = $('settingsSecAppearance');
-    if (themeSelect && appearanceSec) {
+    if (themeSelect && secAppearance) {
       const swatches = [
-        { value: 'light', label: '经典红', bg: 'linear-gradient(135deg,#f8f8f7 52%,#c62828 52%)' },
-        { value: 'ocean', label: '海洋蓝', bg: 'linear-gradient(135deg,#eaf3fb 52%,#1976d2 52%)' },
-        { value: 'forest', label: '森林绿', bg: 'linear-gradient(135deg,#edf6ee 52%,#2e7d32 52%)' },
-        { value: 'purple', label: '优雅紫', bg: 'linear-gradient(135deg,#f7effa 52%,#7b1fa2 52%)' },
-        { value: 'sunset', label: '暖橙', bg: 'linear-gradient(135deg,#fff3e8 52%,#e65100 52%)' },
-        { value: 'slate', label: '石板灰', bg: 'linear-gradient(135deg,#eef2f4 52%,#455a64 52%)' },
-        { value: 'rose', label: '玫瑰粉', bg: 'linear-gradient(135deg,#fff0f5 52%,#c2185b 52%)' },
-        { value: 'sakura', label: '樱·富士', bg: 'linear-gradient(135deg,#fce4ec,#f06292 60%,#90caf9)' },
-        { value: 'void', label: '黑洞·深空', bg: 'linear-gradient(135deg,#0f172a,#312e81 60%,#6366f1)' },
-        { value: 'moonpalm', label: '月夜·椰影', bg: 'linear-gradient(135deg,#0c192c,#1e3a5f 60%,#fbbf24)' },
-        { value: 'spectrum', label: '光谱·彩虹', bg: 'linear-gradient(135deg,#ff5d73,#ffd23f,#4fcf70,#4a7dff,#8b5cf6)' }
+        { value: 'light', label: '经典红', group: '经典配色', bg: 'linear-gradient(135deg,#f8f8f7 52%,#c62828 52%)' },
+        { value: 'ocean', label: '海洋蓝', group: '经典配色', bg: 'linear-gradient(135deg,#eaf3fb 52%,#1976d2 52%)' },
+        { value: 'forest', label: '森林绿', group: '经典配色', bg: 'linear-gradient(135deg,#edf6ee 52%,#2e7d32 52%)' },
+        { value: 'purple', label: '优雅紫', group: '经典配色', bg: 'linear-gradient(135deg,#f7effa 52%,#7b1fa2 52%)' },
+        { value: 'sunset', label: '暖橙', group: '经典配色', bg: 'linear-gradient(135deg,#fff3e8 52%,#e65100 52%)' },
+        { value: 'slate', label: '石板灰', group: '经典配色', bg: 'linear-gradient(135deg,#eef2f4 52%,#455a64 52%)' },
+        { value: 'rose', label: '玫瑰粉', group: '经典配色', bg: 'linear-gradient(135deg,#fff0f5 52%,#c2185b 52%)' },
+        { value: 'sakura', label: '樱·富士', group: '场景主题', bg: 'linear-gradient(135deg,#fce4ec,#f06292 60%,#90caf9)' },
+        { value: 'void', label: '黑洞·深空', group: '场景主题', bg: 'linear-gradient(135deg,#0f172a,#312e81 60%,#6366f1)' },
+        { value: 'moonpalm', label: '月夜·椰影', group: '场景主题', bg: 'linear-gradient(135deg,#0c192c,#1e3a5f 60%,#fbbf24)' },
+        { value: 'spectrum', label: '光谱·彩虹', group: '场景主题', bg: 'linear-gradient(135deg,#ff5d73,#ffd23f,#4fcf70,#4a7dff,#8b5cf6)' }
       ];
       const box = document.createElement('div');
       box.className = 'theme-swatch-grid';
@@ -133,7 +137,7 @@
         b.type = 'button';
         b.className = 'theme-swatch-btn';
         b.dataset.themeVal = sw.value;
-        b.title = sw.label;
+        b.title = `${sw.group} · ${sw.label}`;
         b.innerHTML = `<span class="theme-swatch-dot" style="background:${sw.bg}"></span><span>${sw.label}</span>`;
         b.addEventListener('click', () => {
           themeSelect.value = sw.value;
@@ -162,14 +166,13 @@
       syncSwatches();
     }
 
-    // Enrich 规则与模板 card with clear action hints
-    const tplSec = $('settingsSecTemplates');
-    if (tplSec && !tplSec.dataset.enhanced) {
-      tplSec.dataset.enhanced = '1';
+    // Enrich 规则与模板 page with clean descriptions
+    if (secTemplates && !secTemplates.dataset.enhanced) {
+      secTemplates.dataset.enhanced = '1';
       const hints = {
-        btnOpenRecSettings: '管理目标部件的关联推荐与全部缺陷分类、标签等级。',
-        btnExportTemplateSettings: '将当前所有缺陷分类与关联推荐导出为 JSON 模板备份。',
-        btnImportTemplateSettings: '从外部 JSON 导入模板，支持“完全覆盖”或“智能合并”。'
+        btnOpenRecSettings: '管理目标部件的关联推荐关系、全部缺陷分类与标签列表。',
+        btnExportTemplateSettings: '将当前所有缺陷分类、标签与关联推荐导出为 JSON 模板备份文件。',
+        btnImportTemplateSettings: '从外部 JSON 模板导入分类与标签，支持“完全覆盖”或“智能合并”。'
       };
       for (const [id, text] of Object.entries(hints)) {
         const btn = $(id);
@@ -184,19 +187,28 @@
       }
     }
 
-    // Upgrade outdated text & shortcut grid inside 使用与保存
-    const aboutSec = $('settingsSecAbout');
-    if (aboutSec) {
-      for (const p of aboutSec.querySelectorAll('p.settings-help')) {
+    // Tactile keycap styling for keybind buttons
+    for (const id of ['btnBindPrevKey', 'btnBindNextKey', 'btnBindSaveKey', 'btnBindPrevMouse', 'btnBindNextMouse']) {
+      $(id)?.classList.add('keycap-btn');
+    }
+
+    // Subtle danger styling for destructive reset buttons
+    for (const id of ['btnClearViewedSettings', 'btnResetDefects']) {
+      $(id)?.classList.add('btn-danger-subtle');
+    }
+
+    // Upgrade outdated text & non-wrapping shortcut table inside 使用与保存
+    if (secAbout) {
+      for (const p of secAbout.querySelectorAll('p.settings-help')) {
         if (p.textContent.includes('本机授权')) {
           p.textContent = '桌面版完全本地离线运行，所有图片处理与成果保存均在本机完成。';
         }
       }
-      const note = aboutSec.querySelector('.note');
+      const note = secAbout.querySelector('.note');
       if (note) {
         const pairs = [
           ['保存缺陷图片', '自定义键 / Alt+S'],
-          ['切换上/下一张', '← / → 或自定义键'],
+          ['切换上 / 下一张', '← / → 或自定义键'],
           ['删除选中红框', 'Delete / Backspace'],
           ['撤回圈框与命名', 'Ctrl + Z'],
           ['打开图片目录', 'Ctrl + O'],
@@ -204,7 +216,7 @@
           ['刷新目录同步', 'F5'],
           ['切换全屏视图', 'F11']
         ];
-        note.classList.add('shortcut-grid');
+        note.classList.add('shortcut-list');
         note.innerHTML = pairs
           .map(([label, key]) => `<div class="shortcut-row"><span>${label}</span><kbd>${key}</kbd></div>`)
           .join('');
@@ -223,7 +235,7 @@
       chip.className = 'btn naming-quick-chip';
       chip.title = '当前生效的目录与成果命名方案（点击直达命名设置）';
       chip.innerHTML = `<span class="naming-chip-dot" aria-hidden="true"></span><span class="naming-chip-text">命名方案</span>`;
-      chip.addEventListener('click', () => openSettingsTo('namingSettings'));
+      chip.addEventListener('click', () => openSettingsTo('naming'));
       btnSettings.before(chip);
 
       function refreshChip() {
@@ -242,7 +254,6 @@
       refreshChip();
     }
 
-    // Add live progress summary into collapsed toolbar (#toolbarCompact46)
     const compact = $('toolbarCompact46');
     if (compact && !$('compactProgressText')) {
       const stat = document.createElement('span');
@@ -264,11 +275,11 @@
     }
   }
 
-  /* 3. Right Panel Ergonomics (#smallPanel & #locationEditor) */
+  /* 3. Right Panel: Collapsible Small Preview + Crop Margin % + Location Quick Jump */
   function initSidePanelEnhancements() {
-    // Wrap #smallPreview with subtle empty overlay
+    const smallPanel = $('smallPanel');
     const preview = $('smallPreview');
-    if (preview && !preview.parentElement.classList.contains('small-preview-wrap')) {
+    if (smallPanel && preview && !preview.parentElement.classList.contains('small-preview-wrap')) {
       const wrap = document.createElement('div');
       wrap.className = 'small-preview-wrap';
       preview.before(wrap);
@@ -280,18 +291,60 @@
       ph.innerHTML = '<span>在画面上拖动画红框<br>即可实时预览局部小图</span>';
       wrap.append(ph);
 
+      // Wrap preview & crop controls inside collapsible body (keeping #locationEditor outside so it stays independent)
+      const heading = smallPanel.querySelector('h3');
+      const body = document.createElement('div');
+      body.id = 'smallPanelBody';
+      body.className = 'small-panel-body';
+      const cropRows = Array.from(smallPanel.querySelectorAll(':scope > .crop-row'));
       const cropStatus = $('cropStatus');
-      function syncEmpty() {
-        const hasCrop = !!(cropStatus && cropStatus.textContent.includes('×'));
-        ph.hidden = hasCrop;
+      if (heading) heading.after(body);
+      body.append(wrap, ...cropRows);
+      if (cropStatus) body.append(cropStatus);
+
+      // Build clickable collapse header inside h3
+      if (heading && !$('btnToggleSmallPanel')) {
+        const KEY_COLLAPSED = 'xunjian_small_preview_collapsed_v1';
+        let collapsed = false;
+        try { collapsed = localStorage.getItem(KEY_COLLAPSED) === '1'; } catch {}
+
+        const titleText = heading.textContent.trim();
+        heading.textContent = '';
+        heading.classList.add('small-panel-header');
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.id = 'btnToggleSmallPanel';
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'small-panel-toggle';
+        toggleBtn.innerHTML = `<span class="small-panel-title">${titleText}</span><span id="smallPanelCompactMeta" class="small-panel-compact-meta"></span><span class="small-panel-chevron">${NAV_ICONS.chevron}</span>`;
+        heading.append(toggleBtn);
+
+        function applyCollapsed(next) {
+          collapsed = !!next;
+          body.hidden = collapsed;
+          smallPanel.classList.toggle('is-preview-collapsed', collapsed);
+          toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+          toggleBtn.title = collapsed ? '展开小图实时预览' : '折叠小图实时预览以腾出更多缺陷列表空间';
+          try { localStorage.setItem(KEY_COLLAPSED, collapsed ? '1' : '0'); } catch {}
+        }
+        toggleBtn.addEventListener('click', () => applyCollapsed(!collapsed));
+        applyCollapsed(collapsed);
       }
+
+      const syncEmpty = () => {
+        const txt = (cropStatus?.textContent || '').trim();
+        const hasCrop = txt.includes('×');
+        ph.hidden = hasCrop;
+        const compactMeta = $('smallPanelCompactMeta');
+        if (compactMeta) compactMeta.textContent = hasCrop ? txt : '已折叠';
+      };
       if (cropStatus && window.MutationObserver) {
         new MutationObserver(syncEmpty).observe(cropStatus, { childList: true, characterData: true, subtree: true });
       }
       syncEmpty();
     }
 
-    // Add live margin percentage badge next to #cropMargin
+    // Live margin percentage badge next to #cropMargin
     const marginSlider = $('cropMargin');
     if (marginSlider && !$('cropMarginVal')) {
       const badge = document.createElement('span');
@@ -336,9 +389,9 @@
         jump.id = 'btnLocationOpenNaming';
         jump.type = 'button';
         jump.className = 'mini-tool-btn loc-naming-jump';
-        jump.textContent = '调整命名方案 →';
+        jump.textContent = '调整命名方案';
         jump.title = '打开“设置 → 目录与成果命名”，一键适配当前文件夹结构';
-        jump.addEventListener('click', () => openSettingsTo('namingSettings'));
+        jump.addEventListener('click', () => openSettingsTo('naming'));
         row.append(jump);
 
         const warn = $('locationWarning');
@@ -363,7 +416,7 @@
     btn.type = 'button';
     btn.className = 'btn empty-naming-btn';
     btn.textContent = '配置目录与命名方案';
-    btn.addEventListener('click', () => openSettingsTo('namingSettings'));
+    btn.addEventListener('click', () => openSettingsTo('naming'));
     pickBtn.after(btn);
   }
 
@@ -397,7 +450,7 @@
       head.className = 'subdir-filter-head';
       const title = document.createElement('span');
       title.className = 'subdir-filter-title';
-      title.textContent = hiddenCount > 0 ? `子目录筛选 · 已隐藏 ${hiddenCount} 张` : '子目录筛选（点击隐藏 / 双击只看）';
+      title.textContent = hiddenCount > 0 ? `子目录筛选 · 已隐藏 ${hiddenCount} 张` : '子目录筛选（单击隐藏 / 双击只看）';
       head.append(title);
 
       const quickWrap = document.createElement('div');
@@ -435,7 +488,7 @@
         btn.title = active
           ? `当前显示「${b.name}」（共 ${b.count} 张）。单击隐藏，双击仅看此目录`
           : `已隐藏「${b.name}」（共 ${b.count} 张）。单击恢复显示，双击仅看此目录`;
-        btn.innerHTML = `<span class="subdir-chip-mark">${active ? '✓' : '✕'}</span><span class="subdir-chip-name"></span><span class="subdir-chip-num">${b.count}</span>`;
+        btn.innerHTML = `<span class="subdir-chip-dot" aria-hidden="true"></span><span class="subdir-chip-name"></span><span class="subdir-chip-num">${b.count}</span>`;
         btn.querySelector('.subdir-chip-name').textContent = b.name;
 
         btn.addEventListener('click', () => {
